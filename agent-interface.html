@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Agent Interface</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'brand-primary': '#0D47A1',
+                        'brand-accent': '#FFD700',
+                        'bg-light': '#f8fafc',
+                        'card-gray': '#e2e8f0',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9;
+        }
+        .container-shadow {
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.15);
+        }
+        .chat-message {
+            animation: fadeIn 0.3s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .tool-active {
+            animation: pulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: .6; }
+        }
+        .scrollable {
+            scrollbar-width: thin;
+            scrollbar-color: #cbd5e1 #f1f5f9;
+        }
+        .scrollable::-webkit-scrollbar {
+            width: 8px;
+        }
+        .scrollable::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        .scrollable::-webkit-scrollbar-thumb {
+            background-color: #cbd5e1;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="p-4 sm:p-10">
+    <div id="agent-interface" class="max-w-6xl mx-auto bg-bg-light rounded-2xl container-shadow">
+        
+        <!-- Header -->
+        <header class="p-6 sm:p-8 bg-brand-primary text-white rounded-t-2xl">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h1 class="text-3xl font-extrabold flex items-center">
+                        <svg class="w-8 h-8 mr-3 text-brand-accent" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M2 5a2 2 0 012-2h7a2 2 0 012 2v4a2 2 0 01-2 2H9l-3 3v-3H4a2 2 0 01-2-2V5z"></path>
+                            <path d="M15 7v2a4 4 0 01-4 4H9.828l-1.766 1.767c.28.149.599.233.938.233h2l3 3v-3h2a2 2 0 002-2V9a2 2 0 00-2-2h-1z"></path>
+                        </svg>
+                        AI Agent Interface
+                    </h1>
+                    <p class="text-sm mt-1 text-gray-300">Connected to <code class="bg-gray-700 px-1 rounded">http://localhost:3000</code></p>
+                </div>
+                <div id="connection-status" class="flex items-center">
+                    <span class="w-3 h-3 rounded-full bg-green-400 mr-2"></span>
+                    <span class="text-sm">Connected</span>
+                </div>
+            </div>
+        </header>
+
+        <main class="grid grid-cols-1 lg:grid-cols-4 p-6 sm:p-8 gap-6">
+            
+            <!-- Left Sidebar: Statistics & Tools -->
+            <div class="lg:col-span-1 space-y-4">
+                
+                <!-- Statistics Panel -->
+                <div id="stats-panel" class="p-5 rounded-xl border border-gray-300 bg-white shadow-lg">
+                    <h3 class="text-lg font-bold text-brand-primary mb-4">Agent Statistics</h3>
+                    <div class="space-y-3">
+                        <div class="flex justify-between items-center">
+                            <span class="text-sm text-gray-600">Total Queries:</span>
+                            <span id="query-count" class="text-xl font-bold text-brand-primary">0</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-sm text-gray-600">Last Query:</span>
+                            <span id="last-query-time" class="text-xs text-gray-500">Never</span>
+                        </div>
+                        <button id="refresh-stats" class="w-full mt-3 py-2 px-4 bg-gray-100 hover:bg-gray-200 text-sm font-medium rounded-lg transition duration-200">
+                            🔄 Refresh Stats
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tool Status Panel -->
+                <div class="p-5 rounded-xl border border-gray-300 bg-white shadow-lg">
+                    <h3 class="text-lg font-bold text-brand-primary mb-4">Tool Status</h3>
+                    <div id="tool-status" class="space-y-3">
+                        <div id="logging-status" class="flex items-center justify-between p-2 rounded-lg bg-gray-50">
+                            <span class="text-sm">📝 Logging</span>
+                            <span class="text-xs text-gray-500">idle</span>
+                        </div>
+                        <div id="search-status" class="flex items-center justify-between p-2 rounded-lg bg-gray-50">
+                            <span class="text-sm">🔍 RAG Search</span>
+                            <span class="text-xs text-gray-500">idle</span>
+                        </div>
+                        <div id="count-status" class="flex items-center justify-between p-2 rounded-lg bg-gray-50">
+                            <span class="text-sm">📊 Counter</span>
+                            <span class="text-xs text-gray-500">idle</span>
+                        </div>
+                        <div id="kb-status" class="flex items-center justify-between p-2 rounded-lg bg-gray-50">
+                            <span class="text-sm">📚 Knowledge Base</span>
+                            <span class="text-xs text-gray-500">idle</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Query Log Toggle -->
+                <div class="p-5 rounded-xl border border-gray-300 bg-white shadow-lg">
+                    <button id="view-logs" class="w-full py-3 bg-brand-primary hover:bg-brand-primary/90 transition duration-300 text-white font-semibold rounded-lg shadow-md flex items-center justify-center">
+                        <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                        </svg>
+                        View Query History
+                    </button>
+                </div>
+            </div>
+
+            <!-- Main Chat Area -->
+            <div class="lg:col-span-3 flex flex-col">
+                
+                <!-- Chat Container -->
+                <div id="chat-container" class="flex-1 p-5 rounded-xl border border-gray-300 bg-white shadow-lg mb-4 overflow-y-auto scrollable" style="min-height: 500px; max-height: 600px;">
+                    
+                    <!-- Welcome Message -->
+                    <div id="welcome-message" class="chat-message mb-4 p-4 rounded-lg bg-blue-50 border border-blue-200">
+                        <div class="flex items-start">
+                            <div class="flex-shrink-0 w-8 h-8 rounded-full bg-brand-primary flex items-center justify-center text-white font-bold mr-3">
+                                AI
+                            </div>
+                            <div class="flex-1">
+                                <p class="text-gray-800">
+                                    👋 Hello! I'm your AI Agent. I can help you with:
+                                </p>
+                                <ul class="mt-2 text-sm text-gray-600 list-disc list-inside space-y-1">
+                                    <li>Answering questions from indexed documents (RAG)</li>
+                                    <li>Searching your knowledge base</li>
+                                    <li>Saving information for later</li>
+                                    <li>Tracking query statistics</li>
+                                </ul>
+                                <p class="mt-2 text-sm text-gray-600">Ask me anything below!</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Chat messages will be dynamically inserted here -->
+                </div>
+
+                <!-- Query Input Area -->
+                <div class="p-5 rounded-xl border border-gray-300 bg-white shadow-lg">
+                    <div class="flex gap-3">
+                        <input 
+                            id="query-input" 
+                            type="text" 
+                            placeholder="Ask me anything..." 
+                            class="flex-1 p-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-brand-primary focus:border-brand-primary disabled:bg-gray-100"
+                            autocomplete="off"
+                        >
+                        <button 
+                            id="send-button" 
+                            class="px-6 py-3 bg-brand-primary hover:bg-brand-primary/90 transition duration-300 text-white font-semibold rounded-lg shadow-md disabled:opacity-50 disabled:cursor-not-allowed flex items-center"
+                        >
+                            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
+                            </svg>
+                            Send
+                        </button>
+                    </div>
+                    <div id="typing-indicator" class="hidden mt-2 text-sm text-gray-500 flex items-center">
+                        <span class="animate-pulse mr-2">●</span>
+                        Agent is thinking...
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Query Log Viewer Modal -->
+        <div id="log-viewer-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50" style="display: none;">
+            <div class="bg-white rounded-2xl shadow-2xl max-w-4xl w-full m-4 max-h-[80vh] flex flex-col">
+                <div class="p-6 border-b border-gray-200 flex items-center justify-between">
+                    <h2 class="text-2xl font-bold text-brand-primary">Query History</h2>
+                    <button id="close-logs" class="text-gray-500 hover:text-gray-700">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+                <div id="log-viewer" class="flex-1 p-6 overflow-y-auto scrollable" style="display:none;">
+                    <p class="text-gray-500 text-center">Loading query logs...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- Configuration ---
+        const BACKEND_URL = 'http://localhost:3000';
+        let chatHistory = [];
+        let statsRefreshInterval = null;
+
+        // --- DOM Elements ---
+        const chatContainer = document.getElementById('chat-container');
+        const queryInput = document.getElementById('query-input');
+        const sendButton = document.getElementById('send-button');
+        const statsPanel = document.getElementById('stats-panel');
+        const queryCount = document.getElementById('query-count');
+        const lastQueryTime = document.getElementById('last-query-time');
+        const refreshStatsBtn = document.getElementById('refresh-stats');
+        const viewLogsBtn = document.getElementById('view-logs');
+        const logViewerModal = document.getElementById('log-viewer-modal');
+        const logViewer = document.getElementById('log-viewer');
+        const closeLogsBtn = document.getElementById('close-logs');
+        const typingIndicator = document.getElementById('typing-indicator');
+
+        // Tool status elements
+        const loggingStatus = document.getElementById('logging-status');
+        const searchStatus = document.getElementById('search-status');
+        const countStatus = document.getElementById('count-status');
+        const kbStatus = document.getElementById('kb-status');
+
+        // --- Utility Functions ---
+        
+        /**
+         * Update tool status indicator
+         */
+        function updateToolStatus(toolName, status, message = '') {
+            let statusElement;
+            switch(toolName) {
+                case 'logging':
+                    statusElement = loggingStatus;
+                    break;
+                case 'rag_search':
+                case 'search':
+                    statusElement = searchStatus;
+                    break;
+                case 'query_counter':
+                case 'counter':
+                    statusElement = countStatus;
+                    break;
+                case 'knowledge_base_search':
+                case 'add_knowledge_entry':
+                case 'kb':
+                    statusElement = kbStatus;
+                    break;
+                default:
+                    return;
+            }
+
+            const statusText = statusElement.querySelector('.text-xs');
+            
+            // Remove active class
+            statusElement.classList.remove('tool-active', 'bg-green-100', 'bg-blue-100', 'bg-yellow-100');
+            
+            switch(status) {
+                case 'active':
+                    statusElement.classList.add('tool-active', 'bg-blue-100');
+                    statusText.textContent = message || 'active';
+                    statusText.classList.remove('text-gray-500');
+                    statusText.classList.add('text-blue-600', 'font-medium');
+                    break;
+                case 'success':
+                    statusElement.classList.add('bg-green-100');
+                    statusText.textContent = message || 'success';
+                    statusText.classList.remove('text-gray-500');
+                    statusText.classList.add('text-green-600', 'font-medium');
+                    setTimeout(() => resetToolStatus(toolName), 2000);
+                    break;
+                case 'error':
+                    statusElement.classList.add('bg-red-100');
+                    statusText.textContent = message || 'error';
+                    statusText.classList.remove('text-gray-500');
+                    statusText.classList.add('text-red-600', 'font-medium');
+                    setTimeout(() => resetToolStatus(toolName), 3000);
+                    break;
+                case 'idle':
+                default:
+                    statusElement.classList.add('bg-gray-50');
+                    statusText.textContent = 'idle';
+                    statusText.classList.remove('text-blue-600', 'text-green-600', 'text-red-600', 'font-medium');
+                    statusText.classList.add('text-gray-500');
+                    break;
+            }
+        }
+
+        function resetToolStatus(toolName) {
+            updateToolStatus(toolName, 'idle');
+        }
+
+        /**
+         * Add a message to the chat container
+         */
+        function addChatMessage(content, isUser = false, metadata = {}) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `chat-message mb-4 ${isUser ? 'flex justify-end' : 'flex justify-start'}`;
+            
+            const messageContent = document.createElement('div');
+            messageContent.className = `max-w-[80%] p-4 rounded-lg ${
+                isUser 
+                    ? 'bg-brand-primary text-white' 
+                    : 'bg-gray-100 text-gray-800'
+            }`;
+            
+            if (!isUser) {
+                const avatar = document.createElement('div');
+                avatar.className = 'flex items-start mb-2';
+                avatar.innerHTML = `
+                    <div class="flex-shrink-0 w-8 h-8 rounded-full bg-brand-primary flex items-center justify-center text-white font-bold mr-3">
+                        AI
+                    </div>
+                    <div class="flex-1">
+                        ${content}
+                        ${metadata.intent ? `<div class="mt-2 text-xs opacity-75">Intent: ${metadata.intent}</div>` : ''}
+                        ${metadata.toolUsed ? `<div class="mt-1 text-xs opacity-75">Tool: ${metadata.toolUsed}</div>` : ''}
+                    </div>
+                `;
+                messageContent.appendChild(avatar);
+            } else {
+                messageContent.innerHTML = content;
+            }
+            
+            messageDiv.appendChild(messageContent);
+            
+            // Remove welcome message if it exists
+            const welcomeMsg = document.getElementById('welcome-message');
+            if (welcomeMsg) {
+                welcomeMsg.remove();
+            }
+            
+            chatContainer.appendChild(messageDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+            
+            return messageDiv;
+        }
+
+        /**
+         * Format timestamp
+         */
+        function formatTimestamp(timestamp) {
+            if (!timestamp) return 'Never';
+            const date = new Date(timestamp);
+            return date.toLocaleString();
+        }
+
+        /**
+         * Fetch agent statistics
+         */
+        async function fetchStats() {
+            try {
+                const response = await fetch(`${BACKEND_URL}/api/agent-stats`);
+                if (!response.ok) {
+                    throw new Error('Failed to fetch stats');
+                }
+                const data = await response.json();
+                
+                if (data.success) {
+                    queryCount.textContent = data.totalQueries || 0;
+                    if (data.timestamp) {
+                        lastQueryTime.textContent = formatTimestamp(data.timestamp);
+                    }
+                }
+            } catch (error) {
+                console.error('Failed to fetch stats:', error);
+            }
+        }
+
+        /**
+         * Send query to agent
+         */
+        async function sendQuery() {
+            const query = queryInput.value.trim();
+            
+            if (!query) {
+                return;
+            }
+
+            // Disable input
+            queryInput.disabled = true;
+            sendButton.disabled = true;
+            typingIndicator.classList.remove('hidden');
+
+            // Add user message to chat
+            addChatMessage(query, true);
+            
+            // Clear input
+            queryInput.value = '';
+
+            try {
+                // Show tool status updates
+                updateToolStatus('logging', 'active', 'preparing...');
+                
+                const response = await fetch(`${BACKEND_URL}/api/agent-query`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ query }),
+                });
+
+                updateToolStatus('logging', 'active', 'processing...');
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error || 'Failed to process query');
+                }
+
+                const data = await response.json();
+
+                if (!data.success) {
+                    throw new Error(data.error || 'Query failed');
+                }
+
+                // Update tool statuses based on response
+                const toolUsed = data.toolUsed;
+                if (toolUsed === 'rag_search') {
+                    updateToolStatus('search', 'success', 'completed');
+                } else if (toolUsed === 'query_counter') {
+                    updateToolStatus('counter', 'success', 'completed');
+                } else if (toolUsed === 'knowledge_base_search' || toolUsed === 'add_knowledge_entry') {
+                    updateToolStatus('kb', 'success', 'completed');
+                }
+
+                updateToolStatus('logging', 'success', 'logged');
+
+                // Add agent response to chat
+                addChatMessage(data.answer, false, {
+                    intent: data.intent,
+                    toolUsed: data.toolUsed,
+                });
+
+                // Store in history
+                chatHistory.push({
+                    query: query,
+                    answer: data.answer,
+                    timestamp: data.metadata?.timestamp || new Date().toISOString()
+                });
+
+                // Update stats
+                await fetchStats();
+                lastQueryTime.textContent = 'Just now';
+
+            } catch (error) {
+                console.error('Query error:', error);
+                
+                updateToolStatus('logging', 'error', 'failed');
+                
+                addChatMessage(
+                    `❌ Error: ${error.message}\n\nPlease check that the server is running and try again.`,
+                    false,
+                    { intent: 'error' }
+                );
+            } finally {
+                // Re-enable input
+                queryInput.disabled = false;
+                sendButton.disabled = false;
+                typingIndicator.classList.add('hidden');
+                queryInput.focus();
+            }
+        }
+
+        /**
+         * Load and display query logs
+         */
+        async function loadQueryLogs() {
+            try {
+                logViewer.innerHTML = `
+                    <div class="space-y-4">
+                        <p class="text-gray-600">Query logs are stored in <code class="bg-gray-100 px-2 py-1 rounded">logs/query-log.txt</code> on the server.</p>
+                        <p class="text-sm text-gray-500">To view logs, check the server console or read the log file directly.</p>
+                        <div class="mt-4 p-4 bg-blue-50 rounded-lg">
+                            <p class="text-sm text-blue-800">
+                                <strong>Recent queries in this session:</strong>
+                            </p>
+                            <div class="mt-2 space-y-2">
+                                ${chatHistory.length > 0 
+                                    ? chatHistory.map((msg, i) => `
+                                        <div class="text-xs bg-white p-2 rounded border">
+                                            <strong>Q:</strong> ${msg.query}<br>
+                                            <strong>A:</strong> ${msg.answer.substring(0, 100)}${msg.answer.length > 100 ? '...' : ''}
+                                            <br><small class="text-gray-500">${formatTimestamp(msg.timestamp)}</small>
+                                        </div>
+                                    `).join('')
+                                    : '<p class="text-sm text-gray-500">No queries yet in this session.</p>'
+                                }
+                            </div>
+                        </div>
+                    </div>
+                `;
+                logViewer.style.display = 'block';
+            } catch (error) {
+                logViewer.innerHTML = `<p class="text-red-500">Error loading logs: ${error.message}</p>`;
+                logViewer.style.display = 'block';
+            }
+        }
+
+        // --- Event Listeners ---
+
+        // Send button click
+        sendButton.addEventListener('click', sendQuery);
+
+        // Enter key in input
+        queryInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendQuery();
+            }
+        });
+
+        // Refresh stats button
+        refreshStatsBtn.addEventListener('click', fetchStats);
+
+        // View logs button
+        viewLogsBtn.addEventListener('click', () => {
+            logViewerModal.classList.remove('hidden');
+            logViewerModal.style.display = 'flex';
+            loadQueryLogs();
+        });
+
+        // Close logs modal
+        closeLogsBtn.addEventListener('click', () => {
+            logViewerModal.classList.add('hidden');
+            logViewerModal.style.display = 'none';
+        });
+
+        // Close modal on outside click
+        logViewerModal.addEventListener('click', (e) => {
+            if (e.target === logViewerModal) {
+                logViewerModal.classList.add('hidden');
+                logViewerModal.style.display = 'none';
+            }
+        });
+
+        // --- Initialization ---
+
+        // Load stats on page load
+        fetchStats();
+
+        // Refresh stats every 30 seconds
+        statsRefreshInterval = setInterval(fetchStats, 30000);
+
+        // Focus input on load
+        queryInput.focus();
+
+        console.log('✅ AI Agent Interface initialized');
+    </script>
+</body>
+</html>
+
